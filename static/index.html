@@ -1,0 +1,1658 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ASR Service - Распознавание речи</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --border: #334155;
+            --success: #22c55e;
+            --error: #ef4444;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text);
+            overflow-x: hidden;
+        }
+
+        html {
+            overflow-x: hidden;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 700px;
+            width: 100%;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #6366f1, #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+            text-align: center;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 2rem;
+            border: 1px solid var(--border);
+            margin-bottom: 1.5rem;
+        }
+
+        .upload-zone {
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 3rem 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .upload-zone:hover,
+        .upload-zone.dragover {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        .upload-zone svg {
+            width: 48px;
+            height: 48px;
+            margin-bottom: 1rem;
+            color: var(--text-muted);
+        }
+
+        .upload-zone p {
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .upload-zone .file-name {
+            color: var(--primary);
+            font-weight: 500;
+            margin-top: 1rem;
+        }
+
+        .options {
+            display: flex;
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .option {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+        }
+
+        .option input {
+            width: 20px;
+            height: 20px;
+            accent-color: var(--primary);
+        }
+
+        .option-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            width: 100%;
+        }
+
+        .option-label {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        .model-select {
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            color: var(--text);
+            font-size: 1rem;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .model-select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .model-select option {
+            background: var(--bg-card);
+            color: var(--text);
+        }
+
+        .diarized-result {
+            margin-top: 1rem;
+        }
+
+        .speaker-segment {
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            background: var(--bg-dark);
+            border-radius: 8px;
+            border-left: 3px solid var(--primary);
+        }
+
+        .speaker-segment:nth-child(even) {
+            border-left-color: #a855f7;
+        }
+
+        .speaker-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .speaker-name {
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .speaker-segment:nth-child(even) .speaker-name {
+            color: #a855f7;
+        }
+
+        .speaker-time {
+            color: var(--text-muted);
+        }
+
+        .speaker-text {
+            line-height: 1.6;
+        }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 1.5rem;
+            transition: all 0.2s;
+        }
+
+        .btn:hover:not(:disabled) {
+            background: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .progress {
+            display: none;
+            margin-top: 1.5rem;
+        }
+
+        .progress.active {
+            display: block;
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: var(--border);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), #a855f7);
+            border-radius: 3px;
+            animation: progress 2s ease-in-out infinite;
+        }
+
+        @keyframes progress {
+            0% {
+                width: 0%;
+            }
+
+            50% {
+                width: 70%;
+            }
+
+            100% {
+                width: 100%;
+            }
+        }
+
+        .progress-text {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+        }
+
+        .result {
+            display: none;
+        }
+
+        .result.active {
+            display: block;
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .result-header h3 {
+            font-size: 1.25rem;
+        }
+
+        .stats {
+            display: flex;
+            gap: 1rem;
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        .stats span {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .result-text {
+            background: var(--bg-dark);
+            border-radius: 10px;
+            padding: 1.5rem;
+            line-height: 1.7;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .copy-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.875rem;
+            transition: all 0.2s;
+        }
+
+        .copy-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .error {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid var(--error);
+            border-radius: 10px;
+            padding: 1rem;
+            color: var(--error);
+            margin-top: 1rem;
+            display: none;
+        }
+
+        .error.active {
+            display: block;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        /* Model description tooltip */
+        .model-description {
+            margin-top: 0.75rem;
+            padding: 0.75rem 1rem;
+            background: rgba(99, 102, 241, 0.1);
+            border-radius: 8px;
+            border-left: 3px solid var(--primary);
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        .model-description .model-tag {
+            display: inline-block;
+            background: var(--primary);
+            color: white;
+            padding: 0.125rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-right: 0.5rem;
+        }
+
+        /* Microphone recording */
+        .input-methods {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 1rem;
+        }
+
+        .input-tab {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .input-tab:hover {
+            border-color: var(--primary);
+            color: var(--text);
+        }
+
+        .input-tab.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        .recording-zone {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+            text-align: center;
+        }
+
+        .recording-zone.active {
+            display: flex;
+        }
+
+        .record-btn {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+            font-size: 2rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4);
+        }
+
+        .record-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(239, 68, 68, 0.5);
+        }
+
+        .record-btn.recording {
+            animation: pulse-recording 1.5s ease-in-out infinite;
+            background: linear-gradient(135deg, #dc2626, #b91c1c);
+        }
+
+        .record-btn .stop-icon {
+            width: 24px;
+            height: 24px;
+            background: white;
+            border-radius: 4px;
+        }
+
+        @keyframes pulse-recording {
+
+            0%,
+            100% {
+                transform: scale(1);
+                box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4);
+            }
+
+            50% {
+                transform: scale(1.1);
+                box-shadow: 0 6px 25px rgba(239, 68, 68, 0.6);
+            }
+        }
+
+        .recording-status {
+            margin-top: 1rem;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .recording-time {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--error);
+            margin-top: 0.5rem;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .recording-controls {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .recording-controls button {
+            padding: 0.5rem 1.5rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text);
+            cursor: pointer;
+            font-size: 0.875rem;
+            transition: all 0.2s;
+        }
+
+        .recording-controls button:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .recording-controls .use-btn {
+            background: var(--success);
+            border-color: var(--success);
+            color: white;
+        }
+
+        .recording-controls .use-btn:hover {
+            background: #16a34a;
+        }
+
+        /* Speaker Management Styles */
+        .speakers-section {
+            margin-bottom: 1rem;
+        }
+
+        .speakers-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            padding: 0.75rem 0;
+        }
+
+        .speakers-header h3 {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1rem;
+            color: var(--text-muted);
+        }
+
+        .speakers-header .toggle-icon {
+            transition: transform 0.2s;
+        }
+
+        .speakers-header.expanded .toggle-icon {
+            transform: rotate(180deg);
+        }
+
+        .speakers-content {
+            display: none;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .speakers-content.active {
+            display: block;
+        }
+
+        .speaker-list {
+            margin-bottom: 1rem;
+        }
+
+        .speaker-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.875rem 1rem;
+            background: var(--bg-dark);
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+        }
+
+        .speaker-item:hover {
+            border-color: var(--border);
+        }
+
+        .speaker-item.selected {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        .speaker-item .speaker-name {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1rem;
+        }
+
+        /* Mobile-friendly enroll form */
+        .enroll-form {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .enroll-form input[type="text"] {
+            width: 100%;
+            padding: 1rem;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 1rem;
+        }
+
+        .enroll-form input[type="text"]:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .enroll-audio-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+        }
+
+        .enroll-form .file-btn {
+            padding: 1rem;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.2s;
+            min-height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .enroll-form .file-btn:hover {
+            border-color: var(--primary);
+        }
+
+        .enroll-form .file-btn.selected {
+            border-color: var(--success);
+            color: var(--success);
+        }
+
+        .enroll-form .enroll-btn {
+            width: 100%;
+            padding: 1rem 1.5rem;
+            background: var(--primary);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 500;
+            transition: all 0.2s;
+            min-height: 48px;
+        }
+
+        .enroll-form .enroll-btn:hover:not(:disabled) {
+            background: var(--primary-hover);
+        }
+
+        .enroll-form .enroll-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .no-speakers {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+            padding: 1rem 0;
+            text-align: center;
+        }
+
+        .speaker-count {
+            background: var(--primary);
+            color: white;
+            font-size: 0.75rem;
+            padding: 0.125rem 0.5rem;
+            border-radius: 10px;
+            margin-left: 0.5rem;
+        }
+
+        /* Delete speaker section */
+        .delete-speaker-section {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .delete-speaker-btn {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: transparent;
+            border: 1px solid var(--error);
+            border-radius: 8px;
+            color: var(--error);
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            display: none;
+        }
+
+        .delete-speaker-btn.visible {
+            display: block;
+        }
+
+        .delete-speaker-btn:hover {
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        /* Info button */
+        .info-btn {
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.5rem 0.75rem;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+
+        .info-btn:hover {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        /* Modal styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 1rem;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            max-width: 600px;
+            width: 100%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .modal-header h3 {
+            margin: 0;
+            font-size: 1.125rem;
+        }
+
+        .modal-close {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.25rem;
+            cursor: pointer;
+            padding: 0.25rem;
+            transition: color 0.2s;
+        }
+
+        .modal-close:hover {
+            color: var(--text);
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+            line-height: 1.6;
+        }
+
+        .modal-body .model-tag {
+            display: inline-block;
+            background: var(--primary);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.875rem;
+            margin-bottom: 1rem;
+        }
+
+        /* File info display */
+        .file-info {
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .file-info .file-name {
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        /* Speaker recording styles */
+        .speaker-recording {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            margin-top: 0.75rem;
+        }
+
+        .recording-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--error);
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .stop-btn {
+            background: var(--error);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            font-size: 0.875rem;
+            transition: all 0.2s;
+        }
+
+        .stop-btn:hover {
+            background: #dc2626;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🎙️ ASR Service</h1>
+        <p class="subtitle">Распознавание речи с поддержкой диаризации</p>
+
+        <div class="card">
+            <!-- Input method tabs -->
+            <div class="input-methods">
+                <button class="input-tab active" id="tabFile" onclick="openFilePicker()">
+                    📁 Загрузить файл
+                </button>
+                <button class="input-tab" id="tabMic" onclick="switchInputTab('mic')">
+                    🎤 Записать голос
+                </button>
+            </div>
+
+            <!-- File selected indicator (no visible drop zone) -->
+            <div class="file-info" id="fileInfo" style="display: none;">
+                <div class="file-name" id="fileName"></div>
+            </div>
+
+            <!-- Microphone recording zone -->
+            <div class="recording-zone" id="recordingZone">
+                <button class="record-btn" id="recordBtn" onclick="toggleRecording()">
+                    <span id="recordIcon">🎤</span>
+                </button>
+                <p class="recording-status" id="recordingStatus">Нажмите для начала записи</p>
+                <div class="recording-time" id="recordingTime" style="display: none;">00:00</div>
+                <div class="recording-controls" id="recordingControls" style="display: none;">
+                    <button onclick="cancelRecording()">❌ Отменить</button>
+                    <button class="use-btn" onclick="useRecording()">✓ Использовать</button>
+                </div>
+            </div>
+
+            <input type="file" id="fileInput" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac">
+            <input type="file" id="speakerAudioInput" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" style="display: none;">
+
+            <!-- Speakers Management Section -->
+            <div class="speakers-section">
+                <div class="speakers-header" id="speakersHeader" onclick="toggleSpeakersSection()">
+                    <h3>
+                        👥 База голосов
+                        <span class="speaker-count" id="speakerCount" style="display: none;">0</span>
+                    </h3>
+                    <span class="toggle-icon">▼</span>
+                </div>
+                <div class="speakers-content" id="speakersContent">
+                    <!-- Speaker list -->
+                    <div class="speaker-list" id="speakerList">
+                        <p class="no-speakers" id="noSpeakers">Нет зарегистрированных спикеров</p>
+                    </div>
+
+                    <!-- Delete selected speaker -->
+                    <div class="delete-speaker-section">
+                        <button class="delete-speaker-btn" id="deleteSpeakerBtn" onclick="deleteSelectedSpeaker()">
+                            🗑️ Удалить выбранного спикера
+                        </button>
+                    </div>
+
+                    <!-- Add new speaker form -->
+                    <div class="enroll-form" style="margin-top: 1rem;">
+                        <input type="text" id="speakerName" placeholder="Имя нового спикера">
+
+                        <div class="enroll-audio-buttons">
+                            <button class="file-btn" id="speakerFileBtn"
+                                onclick="document.getElementById('speakerAudioInput').click()">
+                                📎 Загрузить файл
+                            </button>
+                            <button class="file-btn" id="speakerRecordBtn" onclick="toggleSpeakerRecording()">
+                                🎤 Записать голос
+                            </button>
+                        </div>
+
+                        <button class="enroll-btn" id="enrollBtn" onclick="enrollSpeaker()" disabled>
+                            ➕ Добавить спикера
+                        </button>
+                    </div>
+
+                    <!-- Recording indicator -->
+                    <div class="speaker-recording" id="speakerRecording" style="display: none;">
+                        <div class="recording-indicator">
+                            <span id="speakerRecordIcon">🔴</span>
+                            <span id="speakerRecordTime">00:00</span>
+                        </div>
+                        <button class="stop-btn" onclick="stopSpeakerRecording()">⏹ Остановить</button>
+                    </div>
+
+                    <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 1rem; text-align: center;">
+                        💡 Выберите спикера для удаления или добавьте нового (аудио 5-30 сек)
+                    </p>
+                </div>
+            </div>
+
+            <div class="options">
+                <div class="option-group">
+                    <label class="option-label">Модель ASR:</label>
+                    <div style="display: flex; gap: 0.5rem; align-items: center;">
+                        <select id="modelSelect" class="model-select" style="flex: 1;">
+                            <option value="gigaam-v2-rnnt">GigaAM v2 RNNT (рекомендуется)</option>
+                        </select>
+                        <button type="button" class="info-btn" onclick="showModelInfo()"
+                            title="Информация о модели">ℹ️</button>
+                    </div>
+                </div>
+                <label class="option">
+                    <input type="checkbox" id="diarize">
+                    <span>Диаризация (разделение по спикерам)</span>
+                </label>
+            </div>
+
+            <!-- Model Info Modal -->
+            <div class="modal-overlay" id="modelInfoModal" onclick="hideModelInfo()">
+                <div class="modal-content" onclick="event.stopPropagation()">
+                    <div class="modal-header">
+                        <h3>Описание модели</h3>
+                        <button class="modal-close" onclick="hideModelInfo()">✕</button>
+                    </div>
+                    <div class="modal-body" id="modelInfoContent"></div>
+                </div>
+            </div>
+
+            <button class="btn" id="transcribeBtn" disabled>Распознать речь</button>
+
+            <div class="progress" id="progress">
+                <div class="progress-bar">
+                    <div class="progress-fill"></div>
+                </div>
+                <p class="progress-text">Обработка аудио...</p>
+            </div>
+
+            <div class="error" id="error"></div>
+        </div>
+
+        <div class="card result" id="result">
+            <div class="result-header">
+                <h3>Результат</h3>
+                <div class="stats">
+                    <span id="duration">⏱️ 0s</span>
+                    <span id="processingTime">⚡ 0s</span>
+                </div>
+            </div>
+            <div class="result-text" id="resultText"></div>
+            <div class="result-buttons" style="display: flex; gap: 0.75rem; margin-top: 1rem; flex-wrap: wrap;">
+                <button class="copy-btn" id="copyBtn">📋 Копировать текст</button>
+                <button class="copy-btn" id="saveBtn" onclick="saveToFile()">💾 Сохранить в файл</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const fileInfo = document.getElementById('fileInfo');
+        const fileInput = document.getElementById('fileInput');
+        const fileName = document.getElementById('fileName');
+        const transcribeBtn = document.getElementById('transcribeBtn');
+        const progress = document.getElementById('progress');
+        const result = document.getElementById('result');
+        const resultText = document.getElementById('resultText');
+        const error = document.getElementById('error');
+        const copyBtn = document.getElementById('copyBtn');
+        const duration = document.getElementById('duration');
+        const processingTime = document.getElementById('processingTime');
+        const modelSelect = document.getElementById('modelSelect');
+        const diarizeCheckbox = document.getElementById('diarize');
+        const modelDescription = document.getElementById('modelDescription');
+        const recordingZone = document.getElementById('recordingZone');
+        const recordBtn = document.getElementById('recordBtn');
+        const recordIcon = document.getElementById('recordIcon');
+        const recordingStatus = document.getElementById('recordingStatus');
+        const recordingTime = document.getElementById('recordingTime');
+        const recordingControls = document.getElementById('recordingControls');
+
+        let selectedFile = null;
+        let availableModels = [];
+
+        // Microphone recording state
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let recordingTimer = null;
+        let recordingStartTime = null;
+        let isRecording = false;
+
+        // Load available models from API
+        async function loadModels() {
+            try {
+                const response = await fetch('/api/models');
+                const data = await response.json();
+                availableModels = data.models;
+
+                modelSelect.innerHTML = '';
+                data.models.forEach(model => {
+                    const option = document.createElement('option');
+                    option.value = model.id;
+                    option.textContent = `${model.name} - ${model.description}`;
+                    modelSelect.appendChild(option);
+                });
+
+                // Model info is shown via showModelInfo button
+            } catch (err) {
+                console.error('Failed to load models:', err);
+            }
+        }
+
+        // Show model info in modal
+        function showModelInfo() {
+            const selectedModel = availableModels.find(m => m.id === modelSelect.value);
+            const modal = document.getElementById('modelInfoModal');
+            const content = document.getElementById('modelInfoContent');
+
+            if (selectedModel && selectedModel.details) {
+                content.innerHTML = `
+                    <span class="model-tag">${selectedModel.description || ''}</span>
+                    ${selectedModel.details || ''}
+                `;
+            } else if (availableModels.length > 0) {
+                const firstModel = availableModels[0];
+                content.innerHTML = `
+                    <span class="model-tag">${firstModel.description || ''}</span>
+                    ${firstModel.details || ''}
+                `;
+            } else {
+                content.innerHTML = '<p>Информация о модели недоступна</p>';
+            }
+
+            modal.classList.add('active');
+        }
+
+        // Hide model info modal
+        function hideModelInfo() {
+            document.getElementById('modelInfoModal').classList.remove('active');
+        }
+
+        // Open file picker directly
+        function openFilePicker() {
+            const tabFile = document.getElementById('tabFile');
+            const tabMic = document.getElementById('tabMic');
+            tabFile.classList.add('active');
+            tabMic.classList.remove('active');
+            // File info is hidden by default, shown when file selected
+
+            // Reset recording if switching away
+            if (isRecording) {
+                stopRecording();
+            }
+
+            // Open file picker
+            fileInput.click();
+
+            // Clear any errors
+            error.classList.remove('active');
+        }
+
+        modelSelect.addEventListener('change', () => { });
+        loadModels();
+
+        // Input tab switching
+        function switchInputTab(mode) {
+            const tabFile = document.getElementById('tabFile');
+            const tabMic = document.getElementById('tabMic');
+
+            if (mode === 'file') {
+                tabFile.classList.add('active');
+                tabMic.classList.remove('active');
+                // File mode - no visible zone needed
+                recordingZone.classList.remove('active');
+
+                // Reset recording if switching away
+                if (isRecording) {
+                    stopRecording();
+                }
+            } else if (mode === 'mic') {
+                tabFile.classList.remove('active');
+                tabMic.classList.add('active');
+                fileInfo.style.display = 'none';
+                recordingZone.classList.add('active');
+            }
+
+            // Clear any errors
+            error.classList.remove('active');
+        }
+
+        // Toggle recording on/off
+        async function toggleRecording() {
+            if (!isRecording) {
+                await startRecording();
+            } else {
+                stopRecording();
+            }
+        }
+
+        // Start recording
+        async function startRecording() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+                recordedChunks = [];
+                mediaRecorder = new MediaRecorder(stream, {
+                    mimeType: 'audio/webm;codecs=opus'
+                });
+
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) {
+                        recordedChunks.push(event.data);
+                    }
+                };
+
+                mediaRecorder.onstop = () => {
+                    // Stop all tracks
+                    stream.getTracks().forEach(track => track.stop());
+                };
+
+                mediaRecorder.start();
+                isRecording = true;
+                recordingStartTime = Date.now();
+
+                // Update UI
+                recordBtn.classList.add('recording');
+                recordIcon.innerHTML = '<div class="stop-icon"></div>';
+                recordingStatus.textContent = 'Идёт запись... Нажмите для остановки';
+                recordingTime.style.display = 'block';
+
+                // Start timer
+                recordingTimer = setInterval(updateRecordingTime, 100);
+
+            } catch (err) {
+                console.error('Error accessing microphone:', err);
+                let errorMsg = '❌ Не удалось получить доступ к микрофону. ';
+                if (location.protocol !== 'https:' && location.hostname !== 'localhost') {
+                    errorMsg += 'Для записи голоса требуется HTTPS соединение. Откройте сервис через https:// или используйте localhost.';
+                } else {
+                    errorMsg += 'Разрешите доступ к микрофону в настройках браузера и перезагрузите страницу.';
+                }
+                error.textContent = errorMsg;
+                error.classList.add('active');
+            }
+        }
+
+        // Stop recording
+        function stopRecording() {
+            if (mediaRecorder && isRecording) {
+                mediaRecorder.stop();
+                isRecording = false;
+
+                // Stop timer
+                if (recordingTimer) {
+                    clearInterval(recordingTimer);
+                    recordingTimer = null;
+                }
+
+                // Update UI
+                recordBtn.classList.remove('recording');
+                recordIcon.textContent = '🎤';
+                recordingStatus.textContent = 'Запись завершена';
+                recordingControls.style.display = 'flex';
+            }
+        }
+
+        // Update recording time display
+        function updateRecordingTime() {
+            if (recordingStartTime) {
+                const elapsed = Math.floor((Date.now() - recordingStartTime) / 1000);
+                const minutes = Math.floor(elapsed / 60).toString().padStart(2, '0');
+                const seconds = (elapsed % 60).toString().padStart(2, '0');
+                recordingTime.textContent = `${minutes}:${seconds}`;
+            }
+        }
+
+        // Cancel recording
+        function cancelRecording() {
+            recordedChunks = [];
+            recordingTime.style.display = 'none';
+            recordingTime.textContent = '00:00';
+            recordingStatus.textContent = 'Нажмите для начала записи';
+            recordingControls.style.display = 'none';
+            recordBtn.classList.remove('recording');
+            recordIcon.textContent = '🎤';
+        }
+
+        // Use recording for transcription
+        function useRecording() {
+            if (recordedChunks.length === 0) return;
+
+            // Create blob from recorded chunks
+            const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+
+            // Create file from blob
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
+            const file = new File([blob], `recording-${timestamp}.webm`, { type: 'audio/webm' });
+
+            // Set as selected file
+            selectedFile = file;
+
+            // Switch back to file tab and show file info
+            switchInputTab('file');
+            fileName.textContent = `🎤 ${file.name}`;
+            transcribeBtn.disabled = false;
+
+            // Reset recording state
+            cancelRecording();
+
+            // Clear results
+            result.classList.remove('active');
+            error.classList.remove('active');
+        }
+
+        // File input handler (drag-drop removed, using direct file picker)
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        function handleFile(file) {
+            selectedFile = file;
+            fileName.textContent = `📁 ${file.name}`;
+            document.getElementById('fileInfo').style.display = 'block';
+            transcribeBtn.disabled = false;
+            result.classList.remove('active');
+            error.classList.remove('active');
+        }
+
+        transcribeBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+
+            transcribeBtn.disabled = true;
+            progress.classList.add('active');
+            result.classList.remove('active');
+            error.classList.remove('active');
+
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+            formData.append('model', modelSelect.value);
+            formData.append('punctuate', 'false');
+
+            const useDiarization = diarizeCheckbox.checked;
+
+            // Progress indicator
+            const progressText = document.querySelector('.progress-text');
+            progressText.textContent = '📤 Загрузка файла...';
+
+            try {
+                if (useDiarization) {
+                    // Use async API with polling for diarization
+                    const submitResponse = await fetch('/api/transcribe/diarize/async', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const submitData = await submitResponse.json();
+
+                    if (!submitResponse.ok) {
+                        throw new Error(submitData.detail || 'Ошибка отправки');
+                    }
+
+                    const taskId = submitData.task_id;
+                    progressText.textContent = '⏳ Обработка запущена...';
+
+                    // Poll for result
+                    let pollCount = 0;
+                    const maxPolls = 120; // 2 minutes max
+
+                    while (pollCount < maxPolls) {
+                        await new Promise(resolve => setTimeout(resolve, 2000)); // Wait 2s
+
+                        const statusResponse = await fetch(`/api/tasks/${taskId}`);
+                        const statusData = await statusResponse.json();
+
+                        if (statusData.progress) {
+                            progressText.textContent = statusData.progress;
+                        }
+
+                        if (statusData.status === 'completed') {
+                            const data = statusData.result;
+
+                            duration.textContent = `⏱️ ${data.duration_seconds.toFixed(1)}s`;
+                            processingTime.textContent = `⚡ ${data.processing_time_seconds}s`;
+
+                            let html = '<div class="diarized-result">';
+                            data.segments.forEach(seg => {
+                                html += `
+                                    <div class="speaker-segment">
+                                        <div class="speaker-header">
+                                            <span class="speaker-name">👤 ${seg.speaker}</span>
+                                            <span class="speaker-time">${seg.start.toFixed(1)}s - ${seg.end.toFixed(1)}s</span>
+                                        </div>
+                                        <div class="speaker-text">${seg.text}</div>
+                                    </div>
+                                `;
+                            });
+                            html += '</div>';
+                            resultText.innerHTML = html;
+                            result.classList.add('active');
+                            break;
+                        } else if (statusData.status === 'failed') {
+                            throw new Error(statusData.error || 'Ошибка обработки');
+                        }
+
+                        pollCount++;
+                    }
+
+                    if (pollCount >= maxPolls) {
+                        throw new Error('Превышено время ожидания');
+                    }
+
+                } else {
+                    // Regular transcription (no diarization) - use sync API
+                    const response = await fetch('/api/transcribe', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        throw new Error(data.detail || 'Ошибка обработки');
+                    }
+
+                    duration.textContent = `⏱️ ${data.duration_seconds.toFixed(1)}s`;
+                    processingTime.textContent = `⚡ ${data.processing_time_seconds}s`;
+                    resultText.textContent = data.text;
+                    result.classList.add('active');
+                }
+
+            } catch (err) {
+                error.textContent = `❌ ${err.message}`;
+                error.classList.add('active');
+            } finally {
+                progress.classList.remove('active');
+                transcribeBtn.disabled = false;
+            }
+        });
+
+        copyBtn.addEventListener('click', () => {
+            navigator.clipboard.writeText(resultText.textContent);
+            copyBtn.textContent = '✓ Скопировано!';
+            setTimeout(() => {
+                copyBtn.textContent = '📋 Копировать текст';
+            }, 2000);
+        });
+
+        // ============ Speaker Management ============
+        let enrolledSpeakers = [];
+        let speakerAudioFile = null;
+        const speakerAudioInput = document.getElementById('speakerAudioInput');
+        const speakerName = document.getElementById('speakerName');
+        const speakerFileBtn = document.getElementById('speakerFileBtn');
+        const enrollBtn = document.getElementById('enrollBtn');
+        const speakerList = document.getElementById('speakerList');
+        const noSpeakers = document.getElementById('noSpeakers');
+        const speakerCount = document.getElementById('speakerCount');
+
+        // Load speakers on page load
+        async function loadSpeakers() {
+            try {
+                const response = await fetch('/api/speakers');
+                enrolledSpeakers = await response.json();
+                renderSpeakerList();
+            } catch (err) {
+                console.error('Failed to load speakers:', err);
+            }
+        }
+
+        let selectedSpeakerId = null;
+        let selectedSpeakerName = null;
+
+        function renderSpeakerList() {
+            const deleteSpeakerBtn = document.getElementById('deleteSpeakerBtn');
+
+            if (enrolledSpeakers.length === 0) {
+                noSpeakers.style.display = 'block';
+                speakerCount.style.display = 'none';
+                speakerList.innerHTML = '<p class="no-speakers">Нет зарегистрированных спикеров</p>';
+                deleteSpeakerBtn.classList.remove('visible');
+            } else {
+                noSpeakers.style.display = 'none';
+                speakerCount.style.display = 'inline';
+                speakerCount.textContent = enrolledSpeakers.length;
+
+                let html = '';
+                enrolledSpeakers.forEach(speaker => {
+                    const isSelected = speaker.id === selectedSpeakerId;
+                    html += `
+                        <div class="speaker-item ${isSelected ? 'selected' : ''}" 
+                             onclick="selectSpeaker('${speaker.id}', '${speaker.name}')">
+                            <span class="speaker-name">👤 ${speaker.name}</span>
+                        </div>
+                    `;
+                });
+                speakerList.innerHTML = html;
+
+                // Show/hide delete button
+                if (selectedSpeakerId) {
+                    deleteSpeakerBtn.classList.add('visible');
+                } else {
+                    deleteSpeakerBtn.classList.remove('visible');
+                }
+            }
+        }
+
+        function selectSpeaker(id, name) {
+            if (selectedSpeakerId === id) {
+                // Deselect if clicking same speaker
+                selectedSpeakerId = null;
+                selectedSpeakerName = null;
+            } else {
+                selectedSpeakerId = id;
+                selectedSpeakerName = name;
+            }
+            renderSpeakerList();
+        }
+
+        function deleteSelectedSpeaker() {
+            if (!selectedSpeakerId) return;
+            deleteSpeaker(selectedSpeakerId, selectedSpeakerName);
+        }
+
+        function toggleSpeakersSection() {
+            const header = document.getElementById('speakersHeader');
+            const content = document.getElementById('speakersContent');
+            header.classList.toggle('expanded');
+            content.classList.toggle('active');
+        }
+
+        // Handle speaker audio file selection
+        speakerAudioInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                speakerAudioFile = e.target.files[0];
+                speakerFileBtn.textContent = `✓ ${speakerAudioFile.name.substring(0, 15)}...`;
+                speakerFileBtn.classList.add('selected');
+                updateEnrollBtn();
+            }
+        });
+
+        speakerName.addEventListener('input', updateEnrollBtn);
+
+        function updateEnrollBtn() {
+            enrollBtn.disabled = !speakerAudioFile || !speakerName.value.trim();
+        }
+
+        async function enrollSpeaker() {
+            if (!speakerAudioFile || !speakerName.value.trim()) return;
+
+            enrollBtn.disabled = true;
+            enrollBtn.textContent = '⏳ Загрузка...';
+
+            const formData = new FormData();
+            formData.append('file', speakerAudioFile);
+            formData.append('name', speakerName.value.trim());
+
+            try {
+                const response = await fetch('/api/speakers/enroll', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.detail || 'Ошибка регистрации');
+                }
+
+                // Reset form
+                speakerName.value = '';
+                speakerAudioFile = null;
+                speakerFileBtn.textContent = '📎 Файл';
+                speakerFileBtn.classList.remove('selected');
+                speakerAudioInput.value = '';
+
+                // Reload speakers
+                await loadSpeakers();
+
+            } catch (err) {
+                error.textContent = `❌ ${err.message}`;
+                error.classList.add('active');
+            } finally {
+                enrollBtn.textContent = '➕ Добавить';
+                updateEnrollBtn();
+            }
+        }
+
+        async function deleteSpeaker(id, name) {
+            if (!confirm(`Удалить спикера "${name}"?`)) return;
+
+            try {
+                const response = await fetch(`/api/speakers/${id}`, {
+                    method: 'DELETE'
+                });
+
+                if (!response.ok) {
+                    const data = await response.json();
+                    throw new Error(data.detail || 'Ошибка удаления');
+                }
+
+                // Reset selection
+                selectedSpeakerId = null;
+                selectedSpeakerName = null;
+
+                await loadSpeakers();
+            } catch (err) {
+                error.textContent = `❌ ${err.message}`;
+                error.classList.add('active');
+            }
+        }
+
+        // ============ Speaker Recording ============
+        let speakerMediaRecorder = null;
+        let speakerRecordedChunks = [];
+        let speakerRecordingTimer = null;
+        let speakerRecordingStartTime = null;
+
+        async function toggleSpeakerRecording() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+                speakerRecordedChunks = [];
+                speakerMediaRecorder = new MediaRecorder(stream, {
+                    mimeType: 'audio/webm;codecs=opus'
+                });
+
+                speakerMediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) {
+                        speakerRecordedChunks.push(event.data);
+                    }
+                };
+
+                speakerMediaRecorder.onstop = () => {
+                    stream.getTracks().forEach(track => track.stop());
+
+                    if (speakerRecordedChunks.length > 0) {
+                        const blob = new Blob(speakerRecordedChunks, { type: 'audio/webm' });
+                        const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
+                        speakerAudioFile = new File([blob], `speaker-${timestamp}.webm`, { type: 'audio/webm' });
+                        speakerFileBtn.textContent = '✓ Записано';
+                        speakerFileBtn.classList.add('selected');
+                        updateEnrollBtn();
+                    }
+                };
+
+                speakerMediaRecorder.start();
+                speakerRecordingStartTime = Date.now();
+
+                document.getElementById('speakerRecording').style.display = 'flex';
+                document.getElementById('speakerRecordBtn').style.display = 'none';
+
+                speakerRecordingTimer = setInterval(() => {
+                    const elapsed = Math.floor((Date.now() - speakerRecordingStartTime) / 1000);
+                    const mins = Math.floor(elapsed / 60).toString().padStart(2, '0');
+                    const secs = (elapsed % 60).toString().padStart(2, '0');
+                    document.getElementById('speakerRecordTime').textContent = `${mins}:${secs}`;
+                }, 100);
+
+            } catch (err) {
+                console.error('Speaker recording error:', err);
+                let errorMsg = '❌ Не удалось получить доступ к микрофону. ';
+                if (location.protocol !== 'https:' && location.hostname !== 'localhost') {
+                    errorMsg += 'Для записи голоса требуется HTTPS.';
+                } else {
+                    errorMsg += 'Разрешите доступ в браузере.';
+                }
+                error.textContent = errorMsg;
+                error.classList.add('active');
+            }
+        }
+
+        function stopSpeakerRecording() {
+            if (speakerMediaRecorder) {
+                speakerMediaRecorder.stop();
+                speakerMediaRecorder = null;
+            }
+            if (speakerRecordingTimer) {
+                clearInterval(speakerRecordingTimer);
+                speakerRecordingTimer = null;
+            }
+            document.getElementById('speakerRecording').style.display = 'none';
+            document.getElementById('speakerRecordBtn').style.display = 'inline-block';
+        }
+
+        // ============ Save to File ============
+        function saveToFile() {
+            const text = resultText.textContent || resultText.innerText;
+            if (!text) return;
+
+            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+
+            // Create filename from current date/time
+            const date = new Date();
+            const dateStr = date.toISOString().slice(0, 10);
+            const timeStr = date.toTimeString().slice(0, 5).replace(':', '-');
+            a.download = `transcription_${dateStr}_${timeStr}.txt`;
+
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            // Update button
+            document.getElementById('saveBtn').textContent = '✓ Сохранено!';
+            setTimeout(() => {
+                document.getElementById('saveBtn').textContent = '💾 Сохранить в файл';
+            }, 2000);
+        }
+
+        // Load speakers on init
+        loadSpeakers();
+    </script>
+</body>
+
+</html>

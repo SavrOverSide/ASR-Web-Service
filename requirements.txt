@@ -1,0 +1,27 @@
+# ASR Service Dependencies
+fastapi==0.124.4
+uvicorn==0.38.0
+pydantic>=2.0.0
+python-dotenv>=1.0.0
+
+# Audio processing
+onnx-asr>=0.9.1
+onnxruntime>=1.16.0
+soundfile>=0.12.0
+ffmpeg-python>=0.2.0
+numpy>=1.24.0,<2.0.0
+scipy>=1.10.0
+
+# PyTorch (CPU version - compatible with pyannote 3.3.2)
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.2.0+cpu
+torchaudio==2.2.0+cpu
+
+# Speaker diarization (pinned for compatibility)
+pyannote.audio==3.3.2
+huggingface_hub>=0.24.0,<1.0
+
+# Speaker identification
+speechbrain>=1.0.0
+
+python-multipart

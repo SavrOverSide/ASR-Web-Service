@@ -1,0 +1,32 @@
+services:
+  asr-service:
+    build: .
+    container_name: asr-service
+    ports:
+      - "8000:8000"
+    environment:
+      - HUGGINGFACE_TOKEN=${HUGGINGFACE_TOKEN:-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}
+    volumes:
+      # Persist speaker database
+      - ./speakers.json:/app/speakers.json
+      # Persist pretrained models (onnx-asr)
+      - ./pretrained_models:/app/pretrained_models
+      # HuggingFace cache (pyannote, speechbrain models)
+      - ./huggingface_cache:/root/.cache/huggingface
+      # Static files for live updates
+      - ./static:/app/static
+      # App.py for live updates
+      - ./app.py:/app/app.py
+      # ASR service module for live updates
+      - ./asr_service:/app/asr_service
+      # Data storage (recordings, transcriptions)
+      - ./data:/app/data
+    restart: unless-stopped
+
+    # Resource limits (optional, adjust based on your hardware)
+    deploy:
+      resources:
+        limits:
+          memory: 8G
+        reservations:
+          memory: 4G

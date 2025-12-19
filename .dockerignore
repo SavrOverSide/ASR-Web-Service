@@ -1,0 +1,40 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environment
+.venv/
+venv/
+ENV/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Test audio files
+*.mp3
+*.wav
+*.m4a
+*.ogg
+*.flac
+!static/*.mp3
+
+# Temporary files
+*.tmp
+*.temp
+
+# Logs
+*.log
+
+# Environment variables (keep .env for docker)
+# .env
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Large model caches (will be downloaded in container)
+# pretrained_models/
